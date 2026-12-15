@@ -1,0 +1,55 @@
+---
+import linksSource from '../lib/links.js?raw';
+import refreshSource from '../scripts/refresh.js?raw';
+import { relative, rootOf, withRoot } from '../lib/links.js';
+import { documentTitle, knownPaths, liveUrl, type PageView, website } from '../lib/site';
+
+interface Props {
+  view: PageView;
+  root?: string;
+  bodyClass?: string;
+}
+
+const { view, root = rootOf(view.path), bodyClass } = Astro.props;
+const shown = (html: string): string => withRoot(relative(html, root), root);
+const header = shown(view.header);
+const main = shown(view.main);
+const footer = shown(view.footer);
+const title = documentTitle(view);
+const canonical = liveUrl(view.path);
+const formScript = website.form_script !== null && (website.refresh || (header + main + footer).includes('data-website-form')) ? website.form_script : null;
+const refresh = website.refresh && view.wpId !== null
+  ? JSON.stringify({ api: website.wordpress?.url ?? '', base: website.wordpress?.url ?? '', paths: knownPaths(), root }).replace(/</g, '\\u003c')
+  : null;
+const pageClass = bodyClass ?? 'site page-' + (view.path === '/' ? 'home' : view.path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase());
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {view.description && <meta name="description" content={view.description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta property="og:type" content="website" />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    {canonical && <meta property="og:title" content={title} />}
+    {canonical && <meta property="og:site_name" content={website.brand} />}
+    {canonical && view.description && <meta property="og:description" content={view.description} />}
+    {website.favicon && <link rel="icon" href={website.favicon} />}
+    {website.fonts && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
+    {website.font_stylesheet && <link rel="preconnect" href="https://fonts.googleapis.com" />}
+    {website.font_stylesheet && <link rel="stylesheet" href={website.font_stylesheet} />}
+    <link rel="stylesheet" href={root + 'assets/site.css'} />
+    {view.css && <style is:inline set:html={view.css} />}
+  </head>
+  <body class={pageClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Fragment set:html={header} />
+    <main id="main" class="site-main" data-wp-id={view.wpId ?? undefined} data-modified={view.modified ?? undefined} set:html={main} />
+    <Fragment set:html={footer} />
+    {formScript && <script is:inline set:html={'window.atarimForms = function () {\n' + formScript + '\n};\nwindow.atarimForms();'} />}
+    {refresh && <script is:inline type="application/json" id="atarim-refresh" set:html={refresh} />}
+    {refresh && <script is:inline type="module" set:html={linksSource + '\n' + refreshSource} />}
+  </body>
+</html>

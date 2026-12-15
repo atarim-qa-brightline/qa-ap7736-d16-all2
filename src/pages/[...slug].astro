@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { localViews, type PageView, slugOf, website, wordpressViews } from '../lib/site';
+
+export async function getStaticPaths() {
+  const views = website.source === 'local' ? localViews() : await wordpressViews();
+
+  return views.map((view) => ({ params: { slug: slugOf(view.path) }, props: { view } }));
+}
+
+const { view } = Astro.props as { view: PageView };
+---
+<Base view={view} />

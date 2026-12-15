@@ -1,0 +1,5 @@
+---
+import Base from '../layouts/Base.astro';
+import { notFoundView, website } from '../lib/site';
+---
+<Base view={notFoundView()} root={website.base_path} />
